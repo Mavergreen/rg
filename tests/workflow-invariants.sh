@@ -48,7 +48,7 @@ if grep -q "^- rosetta:" "$ROOT/INGREDIENTS.md"; then fail "INGREDIENTS.md decla
 vm="$(code "$W" | awk "/^  vm-test:/{f=1;print;next} /^  [a-z][a-z-]*:\$/{f=0} f")"
 [ -n "$vm" ] || fail "no vm-test job: nothing runs the shipped x86_64 rg on Mac OS X 10.9 before it ships"
 printf "%s\n" "$vm" | grep -q "uses: Mavergreen/mavericks-vm@v1" || fail "vm-test must boot Mac OS X 10.9 with Mavergreen/mavericks-vm"
-printf "%s\n" "$vm" | grep -q "needs: \[build\]" || fail "vm-test must test the pkg the build job made"
+printf "%s\n" "$vm" | grep -q "needs: \[version-check, build\]" || fail "vm-test must test the pkg the build job made"
 printf "%s\n" "$vm" | grep -q "name: mavergreen-rg, path: dist" || fail "vm-test must install the pkg the build job uploaded"
 printf "%s\n" "$vm" | grep -q "build/check-release-on-10.9.sh" || fail "vm-test must install and use the pkg on 10.9 with build/check-release-on-10.9.sh"
 printf "%s\n" "$vm" | grep -q "packages: write" || fail "vm-test needs packages: write for mavericks-vm's shared guest cache"

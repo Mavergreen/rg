@@ -1,0 +1,1 @@
+ripgrep installs and runs exactly as before; this release only rebuilds it with rust 1.99.1-mavericks.23.
