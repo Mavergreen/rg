@@ -40,6 +40,10 @@ statically, and a host `rg` built from the same source generates the man page an
 and uses `rg` from a login shell (`build/check-release-on-10.9.sh`, the same check a maintainer runs on
 real hardware after a release). Publishing waits for it.
 
+## Versioning
+
+- port
+
 ## Declared state
 
 - upstream: UPSTREAM_VERSION

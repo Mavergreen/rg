@@ -10,7 +10,7 @@ COPYFILE_DISABLE=1; export COPYFILE_DISABLE
 OUT="$WORK/out"
 [ -x "$OUT/bin/rg" ] || { echo "package: no $OUT/bin/rg -- run build/build.sh first" >&2; exit 1; }
 sh "$REPO_ROOT/build/gate.sh" "$OUT/bin/rg"
-VER="$(sh "$SHIPYARD_SCRIPTS/resolve-version.sh" "$(sh "$SHIPYARD_SCRIPTS/release-mode.sh")")"
+if [ -s "$REPO_ROOT/VERSION" ]; then VER="$(tr -d "[:space:]" < "$REPO_ROOT/VERSION")"; else VER="$(sh "$SHIPYARD_SCRIPTS/release-version.sh" --root "$REPO_ROOT" --product rg --mode "$(sh "$SHIPYARD_SCRIPTS/release-mode.sh")")"; fi
 
 pr="$WORK/pkgroot"; scr="$WORK/pkg-scripts"; comp="$WORK/$SHORT-component.pkg"
 rm -rf "$pr" "$scr" "$comp"
