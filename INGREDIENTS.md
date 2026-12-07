@@ -48,3 +48,7 @@ real hardware after a release). Publishing waits for it.
 
 - upstream: UPSTREAM_VERSION
 - rust: components/rust/version
+
+## Trust
+
+- trust: none: local search; no TLS
