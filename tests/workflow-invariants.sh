@@ -56,10 +56,13 @@ printf "%s\n" "$vm" | grep -q "image-key: \${{ secrets.MAVERICKS_VM_KEY }}" || f
 code "$W" | awk "/^  publish:/{f=1;next} /^  [a-z][a-z-]*:\$/{f=0} f&&/needs:/" | grep -q "vm-test" \
   || fail "publish must wait for vm-test: an rg that did not run on 10.9 must not ship"
 
-R="$ROOT/.github/workflows/repackage-on-ingredient-bump.yml"
-[ -f "$R" ] || fail "no repackage-on-ingredient-bump.yml: a new Mavergreen/rust would never reach a release"
-code "$R" | grep -q 'components/\*\*' || fail "the repackage caller must watch components/**"
-code "$R" | grep -q 'own-upstream-paths: UPSTREAM_VERSION' || fail "a new upstream is not a repackage"
+# spec: shipyard release-decision.sh (QUEUE 230) -- the push run is the one publisher: a new Mavergreen/rust is
+#       declared state, so the push that bumps it publishes; no second publisher is dispatched
+[ ! -f "$ROOT/.github/workflows/repackage-on-ingredient-bump.yml" ] \
+  || fail "repackage-on-ingredient-bump.yml dispatches a second publisher for a pin bump the push already publishes"
+code "$W" | grep -q 'release-decision.sh" --product rg' || fail "version-check must decide with release-decision.sh --product rg"
+sed -n '/^## Declared state/,/^## /p' "$ROOT/INGREDIENTS.md" | grep -q 'components/rust/version' \
+  || fail "INGREDIENTS.md's Declared state must name components/rust/version, or a new Mavergreen/rust never releases"
 C="$ROOT/.github/workflows/reconcile.yml"
 [ -f "$C" ] || fail "no reconcile.yml: nothing would notice a declared state that never released"
 code "$C" | grep -q 'actions: write' || fail "reconcile must be granted actions: write to dispatch release.yml"
