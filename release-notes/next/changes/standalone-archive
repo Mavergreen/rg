@@ -1,0 +1,1 @@
+ripgrep now also ships a standalone archive, which runs from wherever it is unpacked, with no installer and no updater.

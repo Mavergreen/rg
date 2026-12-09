@@ -80,7 +80,7 @@ jobs:
           set -eu
           V="${{ needs.version-check.outputs.version }}"
           sh "$SHIPYARD_SCRIPTS/release-notes.sh" --tag "$V" --version "$V" \
-            --product ripgrep --min-os 10.9.5 --out dist/RELEASE_NOTES.md
+            --product ripgrep --min-os 10.9.5 --standalone "dist/rg-$V-macos-x86_64.tar.gz" --out dist/RELEASE_NOTES.md
       - name: Record the declared state in the notes
         run: |
           set -eu
@@ -115,6 +115,7 @@ jobs:
           name: mavergreen-rg
           path: |
             dist/*.pkg
+            dist/*-macos-x86_64.tar.gz
             dist/build-info-*.txt
             dist/RELEASE_NOTES.md
             dist/*.xml

@@ -1,7 +1,7 @@
 #!/bin/sh
 # platform: host-agnostic -- shipyard's pkg_read.sh and stevedore read the pkg, $OTOOL the updater
 #   usage: tests/package-test.sh     the pkg installs rg, its man page and completions, and its updater,
-#          in place, behind the 10.9.5 floor
+#          in place, behind the 10.9.5 floor, and is derived from the standalone archive beside it
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_ROOT="$ROOT"; export REPO_ROOT
@@ -61,5 +61,19 @@ floor_and_base() {
   grep -q "id=\"$IDENTIFIER\"" "$d" || fail "floor_and_base: no $IDENTIFIER component"
 }
 
-ships_generated_man_and_completions; ships_its_updater; installs_in_place; upgrade_clears_prefix; floor_and_base
+# spec: SKILL.md "Standalone archive" -- the archive beside the pkg, which is its tree plus the manifest
+pkg_is_derived_from_the_archive() {
+  sa="${PKG%.pkg}-macos-x86_64.tar.gz"
+  [ -f "$sa" ] || fail "pkg_is_derived_from_the_archive: no $(basename "$sa") beside the pkg"
+  sh "$SHIPYARD_SCRIPTS/check-standalone-archive.sh" --repo "$ROOT" "$sa" >/dev/null || fail "pkg_is_derived_from_the_archive: check-standalone-archive refuses $(basename "$sa")"
+  mkdir "$t/sa" && tar -xzf "$sa" -C "$t/sa" || fail "pkg_is_derived_from_the_archive: $(basename "$sa") does not unpack"
+  top="$(ls -A "$t/sa")"
+  [ "$top" = "$(basename "${PKG%.pkg}")" ] || fail "pkg_is_derived_from_the_archive: the archive's top is $top"
+  (cd "$t/sa/$top" && find . ! -type d | sort) > "$t/sa.list" || fail "pkg_is_derived_from_the_archive: cannot list the archive"
+  (cd "$P" && find . ! -type d ! -name mavergreen.plist | sort) > "$t/pkg.list" || fail "pkg_is_derived_from_the_archive: cannot list the pkg"
+  cmp -s "$t/sa.list" "$t/pkg.list" || fail "pkg_is_derived_from_the_archive: the pkg's tree is not the archive's plus the manifest"
+  cmp -s "$t/sa/$top/bin/rg" "$P/bin/rg" || fail "pkg_is_derived_from_the_archive: the archive's rg is not the pkg's"
+}
+
+ships_generated_man_and_completions; ships_its_updater; installs_in_place; upgrade_clears_prefix; floor_and_base; pkg_is_derived_from_the_archive
 echo "OK package"

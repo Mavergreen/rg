@@ -1,7 +1,7 @@
 #!/bin/sh
 # platform: host-agnostic -- shipyard's stage_product.sh, build_component_pkg.sh and set_install_floor.sh make the pkg
-#   usage: package.sh     wraps the gated rg, its man page, completions and updater into
-#          dist/rg-<version>.pkg
+#   usage: package.sh     archives the gated rg, its man page and completions as
+#          dist/rg-<version>-macos-x86_64.tar.gz, then derives dist/rg-<version>.pkg from it, with the updater
 set -eu
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"; export REPO_ROOT
 . "$REPO_ROOT/build/versions.sh"
@@ -14,12 +14,19 @@ if [ -s "$REPO_ROOT/VERSION" ]; then VER="$(tr -d "[:space:]" < "$REPO_ROOT/VERS
 
 pr="$WORK/pkgroot"; scr="$WORK/pkg-scripts"; comp="$WORK/$SHORT-component.pkg"
 rm -rf "$pr" "$scr" "$comp"
-mkdir -p "$pr$(dirname "$PREFIX")" "$REPO_ROOT/dist"
-rm -f "$REPO_ROOT"/dist/"$SHORT"-*.pkg
-mkdir -p "$pr$PREFIX"
-cp -R "$OUT/." "$pr$PREFIX"
+mkdir -p "$pr" "$REPO_ROOT/dist"
+rm -f "$REPO_ROOT"/dist/"$SHORT"-*.pkg "$REPO_ROOT"/dist/"$SHORT"-*-macos-x86_64.tar.gz
+# spec: SKILL.md "Standalone archive" -- the archive first, from the gated tree alone; the pkg is derived from it
+sa="$WORK/saroot"; rm -rf "$sa"
+mkdir -p "$sa$PREFIX"
+cp -R "$OUT/." "$sa$PREFIX"
+find "$sa" -name '._*' -delete
+archive="$REPO_ROOT/dist/$SHORT-$VER-macos-x86_64.tar.gz"
+sh "$SHIPYARD_SCRIPTS/stage_standalone.sh" "$sa" "$SHORT" "$VER" x86_64 "$archive"
+rm -rf "$sa"
+sh "$SHIPYARD_SCRIPTS/stage_pkg_from_archive.sh" --repo "$REPO_ROOT" "$archive" \
+  "$REPO_ROOT/packaging/$SHORT.standalone-bundled" "$pr"
 app="$(sh "$REPO_ROOT/build/build-updater.sh" "$VER" "$WORK/updater")"
-find "$pr" -name '._*' -delete
 sh "$SHIPYARD_SCRIPTS/stage_product.sh" --stage "$pr" --product "$SHORT" --name "ripgrep for Mavericks" \
   --version "$VER" --scripts-out "$scr" --updater-app "$app"
 sh "$SHIPYARD_SCRIPTS/build_component_pkg.sh" --root "$pr" --identifier "$IDENTIFIER" --version "$VER" \
